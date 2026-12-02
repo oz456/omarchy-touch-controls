@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
 import qs.Commons
@@ -7,56 +9,41 @@ BarWidget {
   id: root
   moduleName: "touch-controls"
 
-  implicitWidth: row.implicitWidth
-  implicitHeight: barSize
+  implicitWidth: grid.implicitWidth
+  implicitHeight: grid.implicitHeight
 
-  // Resolves the absolute directory of this plugin so bundled scripts work anywhere
   readonly property string scriptDir: {
     var base = Qt.resolvedUrl(".").toString()
     if (base.indexOf("file://") === 0) {
       base = base.substring(7)
     }
-    return base.replace(/\/+$/, "") + "/scripts/"
+    return decodeURIComponent(base.replace(/\/+$/, "")) + "/scripts/"
   }
 
-  Row {
-    id: row
-    anchors.verticalCenter: parent.verticalCenter
+  Grid {
+    id: grid
+    anchors.centerIn: parent
+    columns: root.vertical ? 1 : 3
+    rows: root.vertical ? 3 : 1
     spacing: Style.space(2)
 
-    WidgetButton {
-      bar: root.bar
-      text: "󰌌"
-      tooltipText: "Touch Keyboard"
-      fontSize: Style.font.body
-      fixedWidth: Style.space(28)
-      fixedHeight: root.barSize
-      onPressed: function() {
-        Quickshell.execDetached([root.scriptDir + "osk.sh"])
-      }
-    }
+    Repeater {
+      model: [
+        { icon: "󰌌", tooltip: "Touch Keyboard", script: "osk.sh" },
+        { icon: "󰑮", tooltip: "Rotate Screen", script: "rotate.sh" },
+        { icon: "󰓡", tooltip: "Lock Keyboard", script: "flip.sh" }
+      ]
 
-    WidgetButton {
-      bar: root.bar
-      text: "󰑮"
-      tooltipText: "Rotate Screen"
-      fontSize: Style.font.body
-      fixedWidth: Style.space(28)
-      fixedHeight: root.barSize
-      onPressed: function() {
-        Quickshell.execDetached([root.scriptDir + "rotate.sh"])
-      }
-    }
-
-    WidgetButton {
-      bar: root.bar
-      text: "󰓡"
-      tooltipText: "Flip / Lock Keyboard"
-      fontSize: Style.font.body
-      fixedWidth: Style.space(28)
-      fixedHeight: root.barSize
-      onPressed: function() {
-        Quickshell.execDetached([root.scriptDir + "flip.sh"])
+      BarIconButton {
+        required property var modelData
+        bar: root.bar
+        text: modelData.icon
+        tooltipText: modelData.tooltip
+        onPressed: function(button) {
+          if (button === Qt.LeftButton) {
+            Quickshell.execDetached([root.scriptDir + modelData.script])
+          }
+        }
       }
     }
   }
