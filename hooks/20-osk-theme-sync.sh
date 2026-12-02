@@ -1,14 +1,21 @@
 #!/bin/bash
-# Prepares the on-screen keyboard for an Omarchy theme switch without flickering.
+# Flags a running on-screen keyboard to reload theme colors on next toggle.
 
-export PATH="/usr/local/bin:/usr/bin:$PATH"
+export PATH="$PATH:/usr/local/bin:/usr/bin"
+OSK_CMD="wvkbd-mobintl"
+[[ -d ${XDG_RUNTIME_DIR:-} ]] || exit 0
+DIRTY_FLAG="$XDG_RUNTIME_DIR/omarchy-touch-controls-osk-dirty"
+UID_NUM=$(id -u)
 
-if pgrep -x "wvkbd-mobintl" >/dev/null; then
-  # If open on screen, don't interrupt typing. Flag for refresh on next toggle.
-  if hyprctl layers 2>/dev/null | grep -q "namespace: wvkbd"; then
-    touch /tmp/osk_theme_dirty
+osk_visible() {
+  hyprctl layers -j 2>/dev/null |
+    jq -e '[.[].levels[]?[]? | select(.namespace? == "wvkbd")] | length > 0' >/dev/null 2>&1
+}
+
+if pgrep -u "$UID_NUM" -x "$OSK_CMD" >/dev/null; then
+  if osk_visible; then
+    : >"$DIRTY_FLAG"
   else
-    # If hidden in the background, exit cleanly so next open loads fresh colors.
-    pkill -x "wvkbd-mobintl"
+    pkill -u "$UID_NUM" -x "$OSK_CMD"
   fi
 fi
