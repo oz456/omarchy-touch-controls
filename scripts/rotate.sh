@@ -1,37 +1,39 @@
 #!/bin/bash
-# Cycles screen rotation and keeps touch/stylus inputs aligned.
-# Because reading a document upside down is only fun for the first five seconds.
+# Cycles internal display rotation and aligns touch and stylus inputs.
 
-# Pick the internal laptop display (defaults to eDP-1 if detection fails)
-MONITOR=$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.name | test("^eDP")) | .name' | head -n 1)
-[ -z "$MONITOR" ] && MONITOR="eDP-1"
+set -u
 
-CURRENT_TRANSFORM=$(hyprctl monitors -j 2>/dev/null | jq -r --arg m "$MONITOR" '.[] | select(.name==$m) | .transform // 0' | head -n 1)
-[ -z "$CURRENT_TRANSFORM" ] && CURRENT_TRANSFORM=0
+lua_quote() {
+  local s="$1"
+  [[ $s != *[[:cntrl:]]* ]] || return 1
+  s=${s//\\/\\\\}
+  s=${s//\"/\\\"}
+  printf '%s' "$s"
+}
 
-# Preserve existing monitor scaling (fallback to 1 if unset)
-SCALE=$(hyprctl monitors -j 2>/dev/null | jq -r --arg m "$MONITOR" '.[] | select(.name==$m) | .scale // 1' | head -n 1)
-[ -z "$SCALE" ] && SCALE=1
+lua() {
+  [[ $(hyprctl eval "$1" 2>/dev/null) == ok ]]
+}
 
-# 0 -> 90 -> 180 -> 270 -> 0
-NEXT=$(( (CURRENT_TRANSFORM + 1) % 4 ))
+IFS=$'\t' read -r monitor transform scale width height refresh x y < <(
+  hyprctl monitors -j 2>/dev/null | jq -r '
+    [.[] | select(.name | test("^(eDP|LVDS|DSI)"))] | first // empty
+    | [.name, (.transform // 0), (.scale // 1), .width, .height, .refreshRate, .x, .y] | @tsv' 2>/dev/null
+) || exit 1
 
-# Rotate the display
-hyprctl eval "hl.monitor({ output = '$MONITOR', mode = 'preferred', position = 'auto', scale = $SCALE, transform = $NEXT })" >/dev/null 2>&1
+[[ $monitor =~ ^[A-Za-z0-9._-]+$ ]] || exit 1
+[[ $transform =~ ^[0-7]$ ]] || transform=0
+[[ $scale =~ ^[0-9]+([.][0-9]+)?$ ]] || scale=1
+[[ $width =~ ^[0-9]+$ && $height =~ ^[0-9]+$ ]] || exit 1
+[[ $refresh =~ ^[0-9]+([.][0-9]+)?$ ]] || exit 1
+[[ $x =~ ^-?[0-9]+$ && $y =~ ^-?[0-9]+$ ]] || exit 1
 
-# Sync generic Hyprland touch and tablet rules
-hyprctl eval "hl.config({ input = { touchdevice = { transform = $NEXT, output = '$MONITOR' }, tablet = { transform = $NEXT, output = '$MONITOR' } } })" >/dev/null 2>&1
+next=$(( (transform + 1) % 4 ))
 
-# Sync specific hardware digitizers and styluses currently attached
-DEVICES=$(hyprctl devices -j 2>/dev/null)
-if [ -n "$DEVICES" ]; then
-  # Touchscreens
-  echo "$DEVICES" | jq -r '.touch[]?.name // empty' | while read -r dev; do
-    [ -n "$dev" ] && hyprctl eval "hl.device({ name = '$dev', output = '$MONITOR', transform = $NEXT })" >/dev/null 2>&1
-  done
+lua "hl.monitor({ output = \"$monitor\", mode = \"${width}x${height}@${refresh}\", position = \"${x}x${y}\", scale = $scale, transform = $next })" || exit 1
+lua "hl.config({ input = { touchdevice = { transform = $next, output = \"$monitor\" }, tablet = { transform = $next, output = \"$monitor\" } } })"
 
-  # Styluses / graphics tablets
-  echo "$DEVICES" | jq -r '.tablets[]?.name // empty' | while read -r dev; do
-    [ -n "$dev" ] && hyprctl eval "hl.device({ name = '$dev', output = '$MONITOR', transform = $NEXT })" >/dev/null 2>&1
-  done
-fi
+while IFS= read -r dev; do
+  quoted=$(lua_quote "$dev") || continue
+  lua "hl.device({ name = \"$quoted\", output = \"$monitor\", transform = $next })"
+done < <(hyprctl devices -j 2>/dev/null | jq -r '(.touch[]?.name, .tablets[]?.name) | select(type == "string" and length > 0 and (test("[[:cntrl:]]") | not))' 2>/dev/null)
