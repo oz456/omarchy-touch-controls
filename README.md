@@ -4,11 +4,11 @@ Bar controls for 360° convertibles and touch laptops on Omarchy.
 
 ## Controls
 
-- `󰌌` **Touch Keyboard** — Toggles `wvkbd-mobintl` styled with the active Omarchy theme.
-- `󰑮` **Rotate Screen** — Cycles the internal display orientation (`0°`, `90°`, `180°`, `270°`) and aligns touch and stylus inputs.
-- `󰓡` **Lock Keyboard** — Toggles the internal AT keyboard for tent, stand, and angled postures where the tablet-mode switch has not suspended it.
+- `󰌌` **Touch Keyboard** — Toggles `wvkbd-mobintl` styled with the active Omarchy theme. `scripts/osk.sh` also takes `show`, `hide` and `reload` for key bindings.
+- `󰑮` **Rotate Screen** — Cycles the built-in display through `0°`, `90°`, `180°` and `270°` and turns its own touchscreen and stylus with it. External displays, touchscreens and drawing tablets are left alone.
+- `󰓡` **Lock Keyboard** — Toggles the built-in AT keyboard for tent, stand, and angled postures where the tablet-mode switch has not suspended it.
 
-Rotation and keyboard lock last until the next Hyprland reload.
+Built-in devices are the ones udev reports as `ID_INTEGRATION=internal`. Rotation and the keyboard lock last until Hyprland reloads. If a keyboard unlock fails, tap the button again to retry.
 
 ## Install
 
@@ -18,9 +18,17 @@ omarchy plugin add https://github.com/oz456/omarchy-touch-controls.git --enable
 
 ## Remove
 
+Unlock the keyboard first, then:
+
 ```bash
 omarchy plugin disable touch-controls
 omarchy plugin remove touch-controls
+```
+
+If you added the theme hook, remove its link too:
+
+```bash
+rm -f ~/.config/omarchy/hooks/theme-set.d/20-osk-theme-sync.sh
 ```
 
 ## Theme hook (optional)
