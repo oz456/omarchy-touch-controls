@@ -1,11 +1,11 @@
 #!/bin/bash
 # Flags a running on-screen keyboard to reload theme colors on next toggle.
 
-export PATH="$PATH:/usr/local/bin:/usr/bin"
 OSK_CMD="wvkbd-mobintl"
+UID_NUM=$(id -u)
+
 [[ -d ${XDG_RUNTIME_DIR:-} ]] || exit 0
 DIRTY_FLAG="$XDG_RUNTIME_DIR/omarchy-touch-controls-osk-dirty"
-UID_NUM=$(id -u)
 
 osk_visible() {
   hyprctl layers -j 2>/dev/null |
