@@ -3,7 +3,7 @@
   "id": "touch-controls",
   "name": "Touch Controls",
   "version": "1.0.3",
-  "author": "Omni",
+  "author": "oz456",
   "description": "360° convertible laptop touch controls: virtual keyboard, display rotation, and tablet keyboard lock",
   "kinds": [
     "bar-widget"
