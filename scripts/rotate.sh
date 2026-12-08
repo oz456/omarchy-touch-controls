@@ -5,6 +5,10 @@
 set -u
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
+# The next angle comes from the current one, so overlapping presses must not
+# interleave: the screen and its touch mapping would end up at different angles.
+serialize || { notify "Touch Controls is busy. Try again."; exit 1; }
+
 # Succeeds when udev marks every input device with this Hyprland name as built
 # in (ID_INTEGRATION=internal). External and unknown devices never match.
 built_in() {

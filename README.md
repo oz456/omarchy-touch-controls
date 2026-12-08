@@ -44,6 +44,7 @@ ln -sf ~/.config/omarchy/plugins/touch-controls/hooks/20-osk-theme-sync.sh ~/.co
 
 - Hyprland (`hyprctl`)
 - `jq`
+- `flock` (part of `util-linux`)
 - `wvkbd` (provides `wvkbd-mobintl`)
 
 ## License

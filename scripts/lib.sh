@@ -1,16 +1,26 @@
 # shellcheck shell=bash
 # Helpers shared by the Touch Controls scripts. Sourced, not executed.
 
+# Every button press starts its own helper, so presses can overlap. Each script
+# calls this first: a later press waits until the earlier one has finished and
+# then works from the state it left. The lock is held on descriptor 9 until the
+# script exits. Anything that outlives the script must be started with 9>&-, or
+# it would keep the lock.
+serialize() {
+  [[ -d ${XDG_RUNTIME_DIR:-} ]] || return 1
+  exec 9>"$XDG_RUNTIME_DIR/omarchy-touch-controls.lock" && flock -w 10 9
+}
+
 # Best-effort desktop notification, for failures.
 notify() {
   command -v omarchy-notification-send >/dev/null || return 0
-  omarchy-notification-send "Touch Controls" "$1" >/dev/null 2>&1 || true
+  omarchy-notification-send "Touch Controls" "$1" >/dev/null 2>&1 9>&- || true
 }
 
 # Best-effort on-screen confirmation of a state change.
 osd() {
   command -v omarchy-osd >/dev/null || return 0
-  omarchy-osd -i "$1" -m "$2" >/dev/null 2>&1 || true
+  omarchy-osd -i "$1" -m "$2" >/dev/null 2>&1 9>&- || true
 }
 
 # Prints $1 as a double-quoted Lua string literal. Fails if it holds a control

@@ -8,6 +8,9 @@ OSK_CMD="wvkbd-mobintl"
 UID_NUM=$(id -u)
 
 [[ -d ${XDG_RUNTIME_DIR:-} ]] || exit 1
+# Two overlapping presses could otherwise both start a keyboard.
+serialize || { notify "Touch Controls is busy. Try again."; exit 1; }
+
 # Set by the theme hook while the keyboard is on screen, so the next toggle
 # restarts it with the new colors.
 DIRTY_FLAG="$XDG_RUNTIME_DIR/omarchy-touch-controls-osk-dirty"
@@ -66,7 +69,7 @@ start_osk() {
     --press "$c_accent" \
     --press-sp "$c_accent" \
     --text-press "$c_press_text" \
-    --text-press-sp "$c_press_text" </dev/null >/dev/null 2>&1 &
+    --text-press-sp "$c_press_text" </dev/null >/dev/null 2>&1 9>&- &
   disown
 }
 

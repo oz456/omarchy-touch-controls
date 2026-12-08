@@ -6,10 +6,12 @@ set -u
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 [[ -d ${XDG_RUNTIME_DIR:-} ]] || exit 1
+serialize || { notify "Touch Controls is busy. Try again."; exit 1; }
 
 # Holds the name of the keyboard this script disabled. Hyprland does not report
 # whether a device is enabled, so the record is the only way back: it exists
 # whenever the keyboard might be off, and goes only once it is confirmed on.
+# Taking the lock first means no other press can read or change it meanwhile.
 RECORD="$XDG_RUNTIME_DIR/omarchy-touch-controls-keyboard"
 
 detect_keyboard() {
